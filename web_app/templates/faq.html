@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Past Q&amp;As · Queue Breakers{% endblock %}
+
+{% block content %}
+<div class="role-bar">
+  <span class="role-badge student">Student Portal</span>
+  <div class="header-actions">
+    <a class="pill" href="{{ url_for('main.student_dashboard') }}">Open Rooms</a>
+    <a class="pill" href="{{ url_for('main.schedule') }}">Calendar</a>
+    <a class="pill active" href="{{ url_for('main.faq') }}">Past Q&amp;As</a>
+    <a class="pill" href="{{ url_for('main.history') }}">History</a>
+  </div>
+</div>
+
+<header class="page-head">
+  <p class="eyebrow">Common questions</p>
+  <h1>What students ask most</h1>
+  <p class="lead">
+    Browse tagged questions and quick instructor tips from completed office-hours visits.
+    Click any category card below to filter.
+  </p>
+</header>
+
+{% if counts %}
+  <section class="tag-grid">
+    <a class="tag-card {{ 'active' if not active_tag else '' }}" href="{{ url_for('main.faq', q=query) if query else url_for('main.faq') }}">
+      <span class="tag">All topics</span>
+      <strong>{{ total_tagged }}</strong>
+      <span class="muted">question{% if total_tagged != 1 %}s{% endif %}</span>
+    </a>
+    {% for tag, count in counts %}
+      <a class="tag-card {{ 'active' if active_tag == tag else '' }}" href="{{ url_for('main.faq', tag=tag, q=query or None) }}">
+        <span class="tag">{{ tag }}</span>
+        <strong>{{ count }}</strong>
+        <span class="muted">question{% if count != 1 %}s{% endif %}</span>
+      </a>
+    {% endfor %}
+  </section>
+
+  <form method="get" action="{{ url_for('main.faq') }}" class="filter-bar">
+    {% if active_tag %}
+      <input type="hidden" name="tag" value="{{ active_tag }}">
+    {% endif %}
+    <input type="text" name="q" value="{{ query }}" placeholder="Search topics, answers, or course...">
+    <button class="button small" type="submit">Search</button>
+    {% if query or active_tag %}
+      <a class="button ghost small" href="{{ url_for('main.faq') }}">Reset</a>
+    {% endif %}
+  </form>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>
+        {% if active_tag %}{{ active_tag }} questions{% else %}Recent tagged questions{% endif %}
+      </h2>
+      <span class="muted">{{ recent|length }} shown</span>
+    </div>
+    {% if recent %}
+      <div class="table-wrap">
+        <table class="responsive-table">
+          <thead>
+            <tr><th>Topic &amp; Answer</th><th>Tag</th><th>Session</th><th>Finished</th></tr>
+          </thead>
+          <tbody>
+            {% for entry in recent %}
+              <tr>
+                <td data-label="Topic">
+                  <div class="topic-cell">
+                    <strong>{{ entry.topic }}</strong>
+                    {% if entry.answer %}
+                      <p class="faq-answer">{{ entry.answer }}</p>
+                    {% endif %}
+                  </div>
+                </td>
+                <td data-label="Tag"><span class="tag">{{ entry.tag }}</span></td>
+                <td data-label="Session">{{ entry.session.course }}</td>
+                <td data-label="Finished">{{ entry.finished_at.strftime('%d %b') if entry.finished_at else '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <p>No matching questions found.</p>
+        <p class="muted">Try clearing your search or selecting All topics.</p>
+      </div>
+    {% endif %}
+  </section>
+{% else %}
+  <div class="empty">
+    <p>No tagged questions yet.</p>
+    <p class="muted">Tags appear here after students use them and the instructor marks them done.</p>
+  </div>
+{% endif %}
+{% endblock %}
