@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Queue Breakers{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark">QB</span>
+        <span>Queue Breakers</span>
+      </a>
+      <nav class="nav">
+        <a class="{{ 'active' if request.endpoint == 'main.index' else '' }}" href="{{ url_for('main.index') }}">Home</a>
+        {% if staff_signed_in %}
+          <a class="{{ 'active' if request.endpoint in ('main.instructor_dashboard', 'main.instructor', 'main.new_session') else '' }}" href="{{ url_for('main.instructor_dashboard') }}">TA / Instructor Hub</a>
+          <a class="{{ 'active' if request.endpoint == 'main.schedule' else '' }}" href="{{ url_for('main.schedule') }}">Calendar</a>
+          <form method="post" action="{{ url_for('main.instructor_logout') }}" class="nav-lock-form">
+            <button class="nav-lock-btn" type="submit" title="Lock TA / Instructor access">🔒 Sign out</button>
+          </form>
+        {% else %}
+          <a class="{{ 'active' if request.endpoint in ('main.student_dashboard', 'main.session_view', 'main.faq', 'main.history') else '' }}" href="{{ url_for('main.student_dashboard') }}">Student Portal</a>
+          <a class="{{ 'active' if request.endpoint == 'main.schedule' else '' }}" href="{{ url_for('main.schedule') }}">Calendar</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer-wrap">
+    <div class="footer">
+      <span>Queue Breakers · Smart Office Hours</span>
+      <span>
+        <a class="link" href="{{ url_for('main.faq') }}">Past Q&amp;As</a> ·
+        <a class="link" href="{{ url_for('main.history') }}">History</a> ·
+        <a class="link" href="{{ url_for('main.schedule') }}">Calendar</a>
+      </span>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

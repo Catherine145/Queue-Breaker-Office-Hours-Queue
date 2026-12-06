@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}{{ office_session.course }} queue{% endblock %}
+
+{% block content %}
+{% set signature = ('1' if office_session.is_open else '0') ~ '|' ~ waiting|map(attribute='id')|join(',') ~ '|' ~ (serving.id if serving else '') %}
+<div
+  data-live-session="{{ office_session.id }}"
+  data-signature="{{ signature }}"
+  data-my-entry="{{ my_entry.id if my_entry else '' }}"
+  data-my-serving="{{ '1' if my_entry and my_entry.status == 'serving' else '' }}"
+>
+  <div class="crumb">
+    <a href="{{ url_for('main.student_dashboard') }}">Open rooms</a>
+    <span>/</span>
+    <span>{{ office_session.course }}</span>
+  </div>
+
+  <header class="session-header">
+    <div>
+      <div class="badge-row">
+        {% if office_session.is_open %}
+          <span class="badge open">Open</span>
+        {% else %}
+          <span class="badge closed">Closed</span>
+        {% endif %}
+        <span class="muted">{{ office_session.avg_minutes }} min per student on average</span>
+      </div>
+      <h1>{{ office_session.course }}</h1>
+      <p class="lead">
+        {{ office_session.instructor }}{% if office_session.location %} · {{ office_session.location }}{% endif %}
+        · {{ office_session.day_label }}{% if office_session.time_window %} ({{ office_session.time_window }}){% endif %}
+      </p>
+    </div>
+    <div class="header-actions">
+      <a class="button ghost small" href="{{ url_for('main.student_dashboard') }}">← All rooms</a>
+    </div>
+  </header>
+
+  {% if matching_off %}
+    <div class="off-alert" role="alert">
+      <strong>{{ office_session.instructor }} is marked {{ matching_off.status_label }} ({{ matching_off.day_label }})</strong>
+      <p style="margin:4px 0 0;">{{ matching_off.note or 'Please check the Schedule calendar for another day.' }}</p>
+    </div>
+  {% endif %}
+
+  {% if office_session.is_open %}
+    <div class="split-layout">
+      <div class="split-left">
+        {% if my_entry and my_entry.status in ('waiting', 'serving') %}
+          <div class="you-banner">
+            {% if my_entry.status == 'waiting' %}
+              <div class="you-info">
+                <span class="role-badge student" style="margin-bottom:6px;">Your Queue Ticket</span>
+                <strong style="display:block;font-size:1.1rem;">You are in the queue. (#{{ positions[my_entry.id] }} in line)</strong>
+                <p>
+                  Position <strong>#{{ positions[my_entry.id] }}</strong>
+                  · about <strong>{{ positions[my_entry.id] * office_session.avg_minutes }} min</strong> wait
+                  · ID {{ my_entry.student_id }}
+                  {% if my_entry.anonymous %}· hidden on public list{% endif %}
+                </p>
+                <form method="post" action="{{ url_for('main.edit_entry_topic', entry_id=my_entry.id) }}" class="inline-edit-form">
+                  <input type="text" name="topic" value="{{ my_entry.topic }}" maxlength="160" required aria-label="Edit your topic">
+                  <button class="button ghost small" type="submit">Update topic</button>
+                </form>
+                <form method="post" action="{{ url_for('main.cancel_entry', entry_id=my_entry.id) }}" style="margin-top:12px;" onsubmit="return confirm('Leave the queue? You will lose your current position.');">
+                  <button class="button danger small" type="submit">Leave queue</button>
+                </form>
+              </div>
+            {% else %}
+              <div>
+                <span class="badge open" style="margin-bottom:6px;">Now Serving</span>
+                <strong style="display:block;font-size:1.15rem;">It is your turn.</strong>
+                <p>{{ office_session.instructor }} is ready to see you (ID {{ my_entry.student_id }}). Head to {{ office_session.location or 'the office' }} now.</p>
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <section class="join-card card">
+            <div class="card-top">
+              <h2>Join the queue</h2>
+              <span class="muted">
+                {{ waiting|length }} waiting{% if serving %} · 1 being served{% endif %}
+              </span>
+            </div>
+            {% if my_entry and my_entry.status == 'done' %}
+              <p class="notice success-text">Your last visit is finished. You can join again if you have another question.</p>
+            {% elif my_entry and my_entry.status == 'no_show' %}
+              <p class="notice" style="color:#b91c1c;">You missed your turn and were marked as no-show. You can join again while the session is open.</p>
+            {% elif my_entry and my_entry.status == 'cancelled' %}
+              <p class="notice muted">You left this queue earlier. You can join again anytime while the session is open.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('main.join', session_id=office_session.id) }}" class="join-form">
+              <div class="field">
+                <label for="student_id">Student ID <span class="muted">(max 15)</span></label>
+                <input id="student_id" name="student_id" type="text" maxlength="15" required placeholder="e.g. 2024001">
+              </div>
+
+              <div class="field-row" style="margin-top:12px;">
+                <div class="field">
+                  <label for="name">Your full name</label>
+                  <input id="name" name="name" type="text" maxlength="80" required placeholder="e.g. Student A">
+                </div>
+                <div class="field">
+                  <label for="phone">Phone <span class="muted">(optional · 010/011/012)</span></label>
+                  <input id="phone" name="phone" type="tel" maxlength="20" placeholder="e.g. 01012345678">
+                </div>
+              </div>
+
+              <div class="join-fields-row2" style="margin-top:12px;">
+                <div class="field">
+                  <label for="topic">What do you need help with?</label>
+                  <input id="topic" name="topic" type="text" maxlength="160" required placeholder="e.g. Lab 4 timing diagram">
+                </div>
+                <div class="field">
+                  <label for="tag">Category</label>
+                  <select id="tag" name="tag">
+                    <option value="">No tag</option>
+                    {% for tag in tags %}
+                      <option value="{{ tag }}">{{ tag }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <div class="join-footer">
+                <label class="checkbox">
+                  <input type="checkbox" name="anonymous">
+                  <span>Hide my name from the public list</span>
+                </label>
+                <button class="button" type="submit">Join queue</button>
+              </div>
+            </form>
+            <p class="tiny muted" style="margin-top:10px;margin-bottom:0;">
+              Your Student ID (max 15) and Egyptian mobile (010, 011, or 012) are visible only to the TA/instructor — add your phone for a WhatsApp alert if cancelled.
+            </p>
+          </section>
+        {% endif %}
+      </div>
+
+      <section class="section" style="margin-top:0;">
+        <div class="section-head" style="margin-top:0;">
+          <h2>Live queue</h2>
+          <span class="muted" id="updated-at">Auto-refreshes every 8s</span>
+        </div>
+
+        {% if serving %}
+          <div class="serving-card">
+            <div>
+              <p class="eyebrow">Now serving</p>
+              <h3>{{ serving.public_name }}</h3>
+              <p>{{ serving.topic }}</p>
+            </div>
+            {% if serving.tag %}
+              <span class="tag">{{ serving.tag }}</span>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="table-wrap">
+          <table class="queue-table responsive-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Student</th>
+                <th>Topic</th>
+                <th>Tag</th>
+                <th>Est. wait</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in waiting %}
+                <tr data-entry-id="{{ entry.id }}" class="{{ 'mine' if my_entry and entry.id == my_entry.id else '' }}">
+                  <td data-label="#" class="pos">{{ positions[entry.id] }}</td>
+                  <td data-label="Student">
+                    {{ entry.public_name }}
+                    {% if my_entry and entry.id == my_entry.id %}<span class="you">You</span>{% endif %}
+                  </td>
+                  <td data-label="Topic">{{ entry.topic }}</td>
+                  <td data-label="Tag">
+                    {% if entry.tag %}
+                      <span class="tag">{{ entry.tag }}</span>
+                    {% else %}
+                      <span class="muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td data-label="Est. wait" class="wait">~{{ positions[entry.id] * office_session.avg_minutes }} min</td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="5" class="empty-row">The queue is empty right now.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="tiny muted">
+          Estimated wait = queue position × {{ office_session.avg_minutes }} minutes average service time.
+        </p>
+      </section>
+    </div>
+  {% else %}
+    {% if my_entry and my_entry.status == 'cancelled' %}
+      <div class="cancel-alert" role="alert">
+        <div>
+          <strong>Sorry, your appointment was cancelled.</strong>
+          <p>
+            {% if my_cancellation %}
+              {{ my_cancellation.message }}
+            {% elif matching_off %}
+              {{ office_session.instructor }} cancelled today's {{ office_session.course }} office hours ({{ matching_off.note or 'urgent absence' }}). Please check the schedule to register for another slot.
+            {% else %}
+              This {{ office_session.course }} session was closed before your turn. Please check the schedule or open rooms to register for another appointment.
+            {% endif %}
+          </p>
+          <div class="header-actions" style="margin-top:12px;">
+            <a class="button small" href="{{ url_for('main.schedule') }}">Book another slot on Schedule →</a>
+            <a class="button ghost small" href="{{ url_for('main.student_dashboard') }}">Browse open rooms</a>
+            {% if my_cancellation %}
+              <form method="post" action="{{ url_for('main.dismiss_cancellation_notice', notif_id=my_cancellation.id) }}">
+                <input type="hidden" name="next" value="{{ url_for('main.student_dashboard') }}">
+                <button class="button ghost small" type="submit">Dismiss</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="closed-banner">
+        <strong>This session is closed.</strong>
+        <p>New students cannot join. The final queue is kept below for reference.</p>
+      </div>
+    {% endif %}
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Session summary</h2>
+        <span class="muted">{{ office_session.entries|length }} entries</span>
+      </div>
+      <div class="table-wrap">
+        <table class="responsive-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Topic</th>
+              <th>Tag</th>
+              <th>Status</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in office_session.entries %}
+              <tr>
+                <td data-label="Student">{{ entry.public_name }}</td>
+                <td data-label="Topic">{{ entry.topic }}</td>
+                <td data-label="Tag">{% if entry.tag %}<span class="tag">{{ entry.tag }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                <td data-label="Status"><span class="status {{ entry.status }}">{{ entry.status_label }}</span></td>
+                <td data-label="Joined">{{ entry.joined_at.strftime('%H:%M') }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty-row">Nobody joined this session.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {% if office_session.is_open %}
+    <script src="{{ url_for('static', filename='live.js') }}"></script>
+  {% endif %}
+{% endblock %}
