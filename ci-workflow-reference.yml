@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check web_app app_tests bdd_scenarios seed.py wsgi.py
+
+      - name: Tests
+        run: pytest --cov=web_app --cov-report=term-missing --cov-fail-under=85
+
+      - name: Gherkin scenarios
+        run: behave
+
+      - name: Static analysis lab
+        run: |
+          cd course_labs/lab6_static_analysis
+          python -m pytest -q
+
+      - name: TDD/BDD lab
+        run: |
+          cd course_labs/lab7_tdd_and_bdd
+          python -m pytest -q
+          python -m behave
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t office-hours-queue:${{ github.sha }} .
+
+      - name: Start container and check health
+        run: |
+          docker run -d --name ohq -p 8000:8000 office-hours-queue:${{ github.sha }}
+          sleep 5
+          curl --fail http://localhost:8000/healthz
+          docker logs ohq
+          docker rm -f ohq
