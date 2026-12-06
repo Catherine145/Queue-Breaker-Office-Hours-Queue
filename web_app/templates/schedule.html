@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Schedule &amp; Calendar · Queue Breakers{% endblock %}
+
+{% block content %}
+<div class="role-bar">
+  <span class="role-badge {{ 'instructor' if staff_signed_in else 'student' }}">
+    {{ 'TA / Instructor View' if staff_signed_in else 'Student Portal' }}
+  </span>
+  <div class="header-actions">
+    {% if staff_signed_in %}
+      <a class="pill" href="{{ url_for('main.instructor_dashboard') }}">← Back to TA Hub</a>
+    {% else %}
+      <a class="pill" href="{{ url_for('main.student_dashboard') }}">Open Rooms</a>
+      <a class="pill active" href="{{ url_for('main.schedule') }}">Calendar</a>
+      <a class="pill" href="{{ url_for('main.faq') }}">Past Q&amp;As</a>
+      <a class="pill" href="{{ url_for('main.history') }}">History</a>
+    {% endif %}
+  </div>
+</div>
+
+<header class="page-head">
+  <p class="eyebrow">Availability &amp; Days Off</p>
+  <h1>Office hours calendar</h1>
+  <p class="lead">
+    Check which days instructors and TAs are available, see past and upcoming dates, and check days off before coming to campus.
+  </p>
+</header>
+
+{% if off_today %}
+  <div class="off-alert" role="alert">
+    <strong>Off today — please do not wait</strong>
+    <ul>
+      {% for notice in off_today %}
+        <li>
+          <strong>{{ notice.instructor }}</strong> ({{ notice.status_label }})
+          {% if notice.note %}— {{ notice.note }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<div class="filter-pills">
+  <a class="pill {{ 'active' if day_filter == 'all' and not selected_day else '' }}" href="{{ url_for('main.schedule', month=month_param) }}">All days</a>
+  <a class="pill {{ 'active' if day_filter == 'today' else '' }}" href="{{ url_for('main.schedule', filter='today', month=month_param) }}">Today</a>
+  <a class="pill {{ 'active' if day_filter == 'yesterday' else '' }}" href="{{ url_for('main.schedule', filter='yesterday', month=month_param) }}">Yesterday</a>
+  <a class="pill {{ 'active' if day_filter == 'tomorrow' else '' }}" href="{{ url_for('main.schedule', filter='tomorrow', month=month_param) }}">Tomorrow</a>
+  <a class="pill danger-pill {{ 'active' if day_filter == 'off' else '' }}" href="{{ url_for('main.schedule', filter='off', month=month_param) }}">Days Off only</a>
+</div>
+
+<div class="schedule-layout">
+  <section class="card calendar-card">
+    <div class="calendar-head">
+      <a class="button ghost small" href="{{ url_for('main.schedule', month=prev_month) }}">← Prev</a>
+      <h2>{{ month_label }}</h2>
+      <a class="button ghost small" href="{{ url_for('main.schedule', month=next_month) }}">Next →</a>
+    </div>
+
+    <div class="calendar-weekdays">
+      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+    </div>
+
+    <div class="calendar-grid">
+      {% for week in weeks %}
+        {% for cell in week %}
+          <a
+            href="{{ url_for('main.schedule', month=month_param, day=cell.iso) }}"
+            class="cal-day {{ '' if cell.in_month else 'outside' }} {{ 'today' if cell.is_today else '' }} {{ 'selected' if cell.is_selected else '' }} {{ 'has-off' if cell.has_off else '' }}"
+          >
+            <span class="cal-num">{{ cell.date.day }}</span>
+            {% if cell.count %}
+              <span class="cal-dots">
+                {% if cell.has_open %}<span class="cal-dot open" title="Available / Open"></span>{% endif %}
+                {% if cell.has_off %}<span class="cal-dot off" title="Day Off"></span>{% endif %}
+              </span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <div class="cal-legend">
+      <span><span class="cal-dot open"></span> Available / Open</span>
+      <span><span class="cal-dot off"></span> Day Off / Urgent Off</span>
+      {% if selected_day %}
+        <a class="link" href="{{ url_for('main.schedule', month=month_param) }}" style="margin-left:auto;">Show whole list</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="schedule-details">
+    <div class="section-head" style="margin-top:0;">
+      <h2>
+        {% if selected_day %}
+          {{ selected_day.strftime('%A, %d %b %Y') }}
+        {% elif day_filter == 'today' %}
+          Today's schedule
+        {% elif day_filter == 'yesterday' %}
+          Yesterday's schedule
+        {% elif day_filter == 'tomorrow' %}
+          Tomorrow's schedule
+        {% elif day_filter == 'off' %}
+          Scheduled days off
+        {% else %}
+          All scheduled days
+        {% endif %}
+      </h2>
+      <span class="muted">{{ schedule_items|length }} entries</span>
+    </div>
+
+    {% if schedule_items %}
+      <div class="table-wrap">
+        <table class="responsive-table">
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Instructor / TA</th>
+              <th>Status</th>
+              <th>Hours</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in schedule_items %}
+              <tr class="{{ 'off-row' if item.is_off else '' }}">
+                <td data-label="Day">
+                  <strong>{{ item.day_label }}</strong>
+                  <div class="tiny muted">{{ item.day.strftime('%d %b %Y') }}</div>
+                </td>
+                <td data-label="Instructor">
+                  {{ item.instructor }}
+                  {% if item.course %}<div class="tiny muted">{{ item.course }}</div>{% endif %}
+                </td>
+                <td data-label="Status">
+                  <span class="status {{ 'cancelled' if item.is_off else 'done' }} {{ 'off-badge' if item.is_off else '' }}">
+                    {{ item.status_label }}
+                  </span>
+                </td>
+                <td data-label="Hours">{{ item.time_window or '—' }}</td>
+                <td data-label="Note">{{ item.note or '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <p>No schedule entries for this day or filter.</p>
+      </div>
+    {% endif %}
+
+    {% if sessions %}
+      <div class="section-head" style="margin-top:26px;">
+        <h2>Office-hours rooms on this view</h2>
+        <span class="muted">{{ sessions|length }}</span>
+      </div>
+      <div class="session-grid">
+        {% for s in sessions %}
+          <article class="card session-card">
+            <div class="card-top">
+              <span class="badge {{ 'open' if s.is_open else 'closed' }}">{{ 'Open' if s.is_open else 'Closed' }}</span>
+              <span class="muted">{{ s.day_label }}{% if s.time_window %} · {{ s.time_window }}{% endif %}</span>
+            </div>
+            <h3>{{ s.course }}</h3>
+            <p class="muted">{{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}</p>
+            <div class="card-actions" style="margin-top:12px;">
+              <a class="button small {{ '' if s.is_open else 'ghost' }}" href="{{ url_for('main.session_view', session_id=s.id) }}">
+                {{ 'Join queue' if s.is_open else 'View summary' }}
+              </a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

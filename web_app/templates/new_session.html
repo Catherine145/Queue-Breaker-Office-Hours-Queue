@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Start a session{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <div class="crumb">
+    <a href="{{ url_for('main.index') }}">Sessions</a>
+    <span>/</span>
+    <span>Start a session</span>
+  </div>
+
+  <header class="page-head">
+    <p class="eyebrow">Instructor setup</p>
+    <h1>Start an office-hours session</h1>
+    <p class="lead">Open the queue, share the student link, and call students in order.</p>
+  </header>
+
+  <form method="post" class="card form-card">
+    <div class="field">
+      <label for="course">Course</label>
+      <input id="course" name="course" type="text" maxlength="80" required
+             value="{{ form.get('course', '') }}" placeholder="e.g. SET 312">
+    </div>
+
+    <div class="field">
+      <label for="instructor">Instructor or TA</label>
+      <input id="instructor" name="instructor" type="text" maxlength="80" required
+             value="{{ form.get('instructor', '') }}" placeholder="e.g. Course Instructor">
+    </div>
+
+    <div class="join-fields">
+      <div class="field">
+        <label for="session_date">Date</label>
+        <input id="session_date" name="session_date" type="date"
+               value="{{ form.get('session_date', '') }}" required>
+      </div>
+      <div class="field">
+        <label for="start_time">From <span class="muted">(opt.)</span></label>
+        <input id="start_time" name="start_time" type="time" value="{{ form.get('start_time', '') }}">
+      </div>
+      <div class="field">
+        <label for="end_time">To <span class="muted">(opt.)</span></label>
+        <input id="end_time" name="end_time" type="time" value="{{ form.get('end_time', '') }}">
+      </div>
+    </div>
+
+    <div class="field-row" style="margin-top:14px;">
+      <div class="field">
+        <label for="location">Location <span class="muted">(optional)</span></label>
+        <input id="location" name="location" type="text" maxlength="80"
+               value="{{ form.get('location', '') }}" placeholder="e.g. Room B204">
+      </div>
+
+      <div class="field">
+        <label for="avg_minutes">Minutes per student</label>
+        <input id="avg_minutes" name="avg_minutes" type="number" min="1" max="60" required
+               value="{{ form.get('avg_minutes', 8) }}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="passcode">Room PIN / Passcode <span class="muted">(optional)</span></label>
+      <input id="passcode" name="passcode" type="password" maxlength="40"
+             placeholder="Leave blank for open access, or enter a PIN to lock instructor view">
+      <p class="hint">
+        Wait estimates use: position × average minutes. Optional PIN prevents students from opening instructor controls.
+      </p>
+    </div>
+
+    <div class="field-row" style="margin-top:14px;">
+      <div class="field">
+        <label for="alert_channel">Notify me when a student books</label>
+        <select id="alert_channel" name="alert_channel">
+          <option value="none" {{ 'selected' if form.get('alert_channel', 'none') == 'none' else '' }}>No automatic alert</option>
+          <option value="whatsapp" {{ 'selected' if form.get('alert_channel') == 'whatsapp' else '' }}>WhatsApp (010 / 011 / 012)</option>
+          <option value="email" {{ 'selected' if form.get('alert_channel') == 'email' else '' }}>Email</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="alert_destination">Your Email or WhatsApp number</label>
+        <input id="alert_destination" name="alert_destination" type="text" maxlength="120"
+               value="{{ form.get('alert_destination', '') }}"
+               placeholder="e.g. ta@ecu.edu.eg or 01012345678">
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Open session</button>
+      <a class="button ghost" href="{{ url_for('main.index') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

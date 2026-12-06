@@ -1,0 +1,19 @@
+[tool.pytest.ini_options]
+testpaths = ["app_tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [
+    "course_labs/lab6_static_analysis/legacy_fees.py",
+    "course_labs/lab7_tdd_and_bdd/legacy_invoice.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "SIM"]
+
+[tool.coverage.run]
+source = ["web_app"]
+omit = ["web_app/__init__.py", "web_app/seed_data.py"]

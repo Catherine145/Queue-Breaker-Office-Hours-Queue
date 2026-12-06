@@ -1,0 +1,61 @@
+﻿Issue Type,Summary,Description,Story Points,Labels
+Story,US01 - Open Office Hours Session,"As an instructor, I want to open an office-hours session so that students can join the queue.
+
+Acceptance Criteria: Given no session is currently open, when the instructor opens a session, then its status becomes Open and students can see it.
+Scope: MVP",3,office-hours-queue
+Story,US02 - Close Office Hours Session,"As an instructor, I want to close an office-hours session so that no new students can join.
+
+Acceptance Criteria: Given a session is open, when the instructor closes it, then its status becomes Closed and joining is disabled.
+Scope: MVP",2,office-hours-queue
+Story,US03 - View Session Status,"As a student, I want to see whether office hours are open so that I know whether I can join.
+
+Acceptance Criteria: Given the student opens the app, when a session exists, then its current Open or Closed status is displayed.
+Scope: MVP",2,office-hours-queue
+Story,US04 - Join Queue with Topic,"As a student, I want to join the queue with a short topic so that the instructor knows what I need help with.
+
+Acceptance Criteria: Given a session is open and I have no active queue entry, when I submit a topic, then one queue entry is created and my position is shown.
+Scope: MVP",5,office-hours-queue
+Story,US05 - Prevent Duplicate Queue Entries,"As the system, I want to prevent a student from joining an open queue more than once so that queue positions remain fair.
+
+Acceptance Criteria: Given I already have an active entry in the open queue, when I try to join again, then the system rejects the duplicate and keeps my original position.
+Scope: MVP",3,office-hours-queue
+Story,US06 - View Queue Position,"As a student, I want to see my live position in the queue so that I know when my turn is approaching.
+
+Acceptance Criteria: Given I have an active queue entry, when the queue order changes, then my displayed position updates to the correct number.
+Scope: MVP",3,office-hours-queue
+Story,US07 - View Estimated Waiting Time,"As a student, I want to see an estimated waiting time so that I can plan while waiting.
+
+Acceptance Criteria: Given I have an active queue position, when the system calculates my estimate, then it displays position multiplied by the average service time.
+Scope: MVP",5,office-hours-queue
+Story,US08 - View Waiting Students and Topics,"As an instructor, I want to see waiting students and their topics so that I can prepare before calling them.
+
+Acceptance Criteria: Given the session is open, when the instructor views the queue, then waiting entries appear in their current order with their topics.
+Scope: MVP",3,office-hours-queue
+Story,US09 - Call Next Student,"As an instructor, I want to call the next student so that the queue progresses in order.
+
+Acceptance Criteria: Given at least one student is waiting, when the instructor selects Call Next, then the first waiting student becomes Called and cannot be called again as waiting.
+Scope: MVP",3,office-hours-queue
+Story,US10 - Mark Student as Done,"As an instructor, I want to mark the called student as done so that the next student can be served.
+
+Acceptance Criteria: Given a student has been called, when the instructor marks them Done, then their entry is completed and the remaining positions are recalculated.
+Scope: MVP",3,office-hours-queue
+Story,US11 - View Queue Entry Status,"As a student, I want to see whether I am Waiting, Called, or Done so that I understand my current state.
+
+Acceptance Criteria: Given I have a queue entry, when its status changes, then the latest status is displayed to me.
+Scope: MVP",2,office-hours-queue
+Story,US12 - View Session History,"As an instructor, I want to view completed entries from a session so that I can review who was served.
+
+Acceptance Criteria: Given a session has completed entries, when the instructor opens session history, then completed students and their topics are listed.
+Scope: MVP",3,office-hours-queue
+Story,US13 - Cancel Own Queue Entry,"As a student, I want to leave the queue before being called so that I can withdraw if I no longer need help.
+
+Acceptance Criteria: Given I am Waiting, when I cancel my entry, then it is removed from the active queue and later positions update.
+Scope: Stretch",3,office-hours-queue
+Story,US14 - Tag Common Questions,"As an instructor, I want to tag common question topics so that repeated questions can be identified.
+
+Acceptance Criteria: Given a queue entry exists, when the instructor assigns a topic tag, then the tag is saved with that entry.
+Scope: Stretch",5,office-hours-queue
+Story,US15 - Anonymous Queue Display,"As a student, I want the public queue display to hide other students' names so that personal information is not exposed.
+
+Acceptance Criteria: Given the queue is displayed to students, when entries are shown, then other students are represented without exposing their names.
+Scope: Stretch",5,office-hours-queue

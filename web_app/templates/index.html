@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Queue Breakers · Smart Office Hours{% endblock %}
+
+{% block content %}
+{% if my_cancellations %}
+  {% for notif in my_cancellations %}
+    <div class="cancel-alert" role="alert">
+      <div>
+        <strong>Sorry, your {{ notif.course }} appointment was cancelled.</strong>
+        <p>{{ notif.message }}</p>
+        <div class="header-actions" style="margin-top:10px;">
+          <a class="button small" href="{{ url_for('main.schedule') }}">Register another time →</a>
+          <form method="post" action="{{ url_for('main.dismiss_cancellation_notice', notif_id=notif.id) }}">
+            <input type="hidden" name="next" value="{{ url_for('main.index') }}">
+            <button class="button ghost small" type="submit">Dismiss</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+
+{% if off_today %}
+  <div class="off-alert" role="alert">
+    <strong>Off today — please do not wait</strong>
+    <ul>
+      {% for notice in off_today %}
+        <li>
+          <strong>{{ notice.instructor }}</strong> ({{ notice.status_label }})
+          {% if notice.note %}— {{ notice.note }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <p style="margin:8px 0 0;font-size:0.9rem;">
+      Sorry for the inconvenience. <a class="link" href="{{ url_for('main.schedule') }}">Check the calendar to book another day →</a>
+    </p>
+  </div>
+{% endif %}
+
+{% if my_active_entries %}
+  {% for item in my_active_entries %}
+    <div class="you-banner" style="margin-bottom:18px;">
+      <div class="you-info">
+        {% if item.entry.status == 'serving' %}
+          <strong>It is your turn now in {{ item.session.course }}!</strong>
+          <p>{{ item.session.instructor }} is ready to see you{% if item.session.location %} ({{ item.session.location }}){% endif %}.</p>
+        {% else %}
+          <strong>Your active spot: #{{ item.position }} in {{ item.session.course }}</strong>
+          <p>With {{ item.session.instructor }} · estimated wait ~{{ item.wait }} min.</p>
+        {% endif %}
+      </div>
+      <a class="button small" href="{{ url_for('main.session_view', session_id=item.session.id) }}">Open my live ticket →</a>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<section class="hero-banner">
+  <p class="eyebrow">Queue Breakers · Live Office Hours</p>
+  <h1>Wait from anywhere — never miss your turn</h1>
+  <p class="lead">
+    Choose your role below, or check which office-hours rooms and calendar slots are available right now.
+  </p>
+</section>
+
+<section class="role-grid" aria-label="Choose your role">
+  <article class="card role-card role-card-student">
+    <span class="role-badge student">Student</span>
+    <h2>I'm a Student</h2>
+    <p class="muted">
+      Pick an open room, join the live queue with your ID, and check past Q&amp;As or available times.
+    </p>
+    <div class="role-card-foot">
+      <a class="button" href="{{ url_for('main.student_dashboard') }}">I'm a Student →</a>
+      <a class="button ghost" href="{{ url_for('main.schedule') }}">Calendar</a>
+    </div>
+  </article>
+
+  <article class="card role-card role-card-staff">
+    <span class="role-badge instructor">
+      {{ '🔓 Unlocked' if staff_signed_in else '🔒 Password Protected' }}
+    </span>
+    <h2>I'm a TA / Instructor</h2>
+    <p class="muted">
+      Sign in with your TA / Instructor password to open a room, manage your queue, and set Email or WhatsApp alerts.
+    </p>
+    <div class="role-card-foot">
+      {% if staff_signed_in %}
+        <a class="button" href="{{ url_for('main.instructor_dashboard') }}">I'm a TA / Instructor →</a>
+      {% else %}
+        <a class="button" href="{{ url_for('main.instructor_login', next=url_for('main.instructor_dashboard')) }}">I'm a TA / Instructor →</a>
+      {% endif %}
+    </div>
+  </article>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Available rooms right now</h2>
+    <a class="link" href="{{ url_for('main.student_dashboard') }}">Open Student Portal →</a>
+  </div>
+
+  {% if open_sessions %}
+    <div class="session-grid">
+      {% for s in open_sessions %}
+        <article class="card session-card">
+          <div class="card-top">
+            <span class="badge open">Open</span>
+            <span class="muted">{{ s.day_label }}{% if s.time_window %} · {{ s.time_window }}{% endif %}</span>
+          </div>
+          <h3>{{ s.course }}</h3>
+          <p class="muted">
+            {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
+          </p>
+          <div class="session-stats">
+            <span><strong>{{ s.waiting|length }}</strong> waiting</span>
+            <span><strong>{{ s.done|length }}</strong> served</span>
+          </div>
+          <div class="card-actions">
+            <a class="button" href="{{ url_for('main.session_view', session_id=s.id) }}">Join the queue</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p><strong>No office hours are open right now.</strong></p>
+      <p class="muted">Check the <a class="link" href="{{ url_for('main.schedule') }}">Calendar</a> below for upcoming hours and days off.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Calendar &amp; upcoming availability</h2>
+    <a class="link" href="{{ url_for('main.schedule') }}">Open full calendar →</a>
+  </div>
+
+  {% if upcoming_schedule %}
+    <div class="table-wrap">
+      <table class="responsive-table">
+        <thead>
+          <tr><th>Day</th><th>TA / Instructor</th><th>Status</th><th>Hours</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+          {% for item in upcoming_schedule %}
+            <tr class="{{ 'off-row' if item.is_off else '' }}">
+              <td data-label="Day"><strong>{{ item.day_label }}</strong> ({{ item.day.strftime('%d %b') }})</td>
+              <td data-label="TA / Instructor">{{ item.instructor }}{% if item.course %} · {{ item.course }}{% endif %}</td>
+              <td data-label="Status">
+                <span class="status {{ 'cancelled off-badge' if item.is_off else 'done' }}">{{ item.status_label }}</span>
+              </td>
+              <td data-label="Hours">{{ item.time_window or '—' }}</td>
+              <td data-label="Note">{{ item.note or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty small-empty">
+      <p class="muted">No upcoming calendar entries yet. <a class="link" href="{{ url_for('main.schedule') }}">View calendar →</a></p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
