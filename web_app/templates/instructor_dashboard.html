@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+{% block title %}Instructor Hub · Queue Breakers{% endblock %}
+
+{% block content %}
+<div class="role-bar">
+  <span class="role-badge instructor">{{ session.get('staff_role', 'Instructor / TA') }} Workspace</span>
+  <div class="header-actions">
+    <a class="link" href="{{ url_for('main.schedule') }}">Public Calendar</a>
+    <form method="post" action="{{ url_for('main.instructor_logout') }}">
+      <button class="button ghost small" type="submit">🔒 Lock &amp; Switch Role</button>
+    </form>
+  </div>
+</div>
+
+<header class="page-head">
+  <h1>Instructor / TA Hub</h1>
+  <p class="lead">
+    Manage your active rooms at a glance, or use the tabs below to open a room, view booking alerts, cancel today, or update the calendar.
+  </p>
+</header>
+
+{% set total_waiting = open_sessions|map(attribute='waiting')|map('length')|sum %}
+{% set total_served = open_sessions|map(attribute='done')|map('length')|sum %}
+{% set total_alerts = (booking_alerts|length) + (notifications|length) %}
+<section class="stats" style="margin-bottom:24px;">
+  <div class="stat"><span>Open rooms</span><strong>{{ open_sessions|length }}</strong></div>
+  <div class="stat"><span>Students waiting</span><strong>{{ total_waiting }}</strong></div>
+  <div class="stat"><span>Served in open rooms</span><strong>{{ total_served }}</strong></div>
+  <div class="stat"><span>Today's alerts</span><strong>{{ total_alerts }}</strong></div>
+</section>
+
+{% if notifications %}
+  <section class="card" style="margin-bottom:22px;border-left:4px solid #dc2626;">
+    <div class="card-top">
+      <h2 style="font-size:1.12rem;">Today's cancellation alerts</h2>
+      <span class="muted">{{ notifications|length }} student(s)</span>
+    </div>
+    <p class="muted" style="margin:4px 0 12px;font-size:0.9rem;">
+      Students with a phone number get a WhatsApp alert; students without a phone see an in-app cancellation message when they open the app.
+    </p>
+    <div class="wa-list">
+      {% for n in notifications %}
+        <div class="wa-item">
+          <div>
+            <strong>{{ n.student_name }}</strong>
+            {% if n.student_id %}<span class="muted">· ID {{ n.student_id }}</span>{% endif %}
+            <span class="muted">· {{ n.course }}</span>
+            <div class="tiny muted" style="margin-top:4px;">{{ n.message }}</div>
+          </div>
+          <div class="wa-actions">
+            {% if n.channel == 'whatsapp' %}
+              <span class="status {{ 'done' if n.delivery_status == 'sent' else 'waiting' }}">
+                {{ 'Sent via WhatsApp' if n.delivery_status == 'sent' else 'WhatsApp ready (' ~ n.phone ~ ')' }}
+              </span>
+              {% if n.whatsapp_url %}
+                <a class="button whatsapp small" href="{{ n.whatsapp_url }}" target="_blank" rel="noopener">Send WhatsApp ↗</a>
+              {% endif %}
+            {% else %}
+              <span class="status cancelled">
+                {{ 'Seen in app' if n.delivery_status == 'acknowledged' else 'In-app notice queued (no phone)' }}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<section class="section" style="margin-top:0;margin-bottom:26px;">
+  <div class="section-head">
+    <h2>Active rooms right now</h2>
+    <span class="muted">{{ open_sessions|length }} open</span>
+  </div>
+
+  {% if open_sessions %}
+    <div class="session-grid">
+      {% for s in open_sessions %}
+        {% set pref = alert_settings.get(s.id) %}
+        <article class="card session-card">
+          <div class="card-top">
+            <span class="badge open">Open</span>
+            <span class="muted">{{ s.day_label }}{% if s.time_window %} · {{ s.time_window }}{% endif %}</span>
+          </div>
+          <h3>{{ s.course }}</h3>
+          <p class="muted">
+            {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
+          </p>
+          {% if pref and pref.channel in ('email', 'whatsapp') %}
+            <p class="tiny muted" style="margin-top:4px;">
+              Alerts: <strong>{{ 'WhatsApp' if pref.channel == 'whatsapp' else 'Email' }}</strong> ({{ pref.destination }})
+            </p>
+          {% endif %}
+          <div class="session-stats">
+            <span><strong>{{ s.waiting|length }}</strong> waiting</span>
+            <span><strong>{{ s.done|length }}</strong> served</span>
+          </div>
+          <div class="card-actions">
+            <a class="button" href="{{ url_for('main.instructor', session_id=s.id) }}">Manage queue →</a>
+            <a class="button ghost small" href="{{ url_for('main.session_view', session_id=s.id) }}">Student view</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <p><strong>No active rooms right now.</strong></p>
+      <p class="muted">Use "+ Open a room" below to start accepting students.</p>
+    </div>
+  {% endif %}
+</section>
+
+<div class="workspace-tabs" role="tablist" aria-label="Instructor actions">
+  <button type="button" class="tab-btn active" data-tab-target="tab-open-room" role="tab" aria-selected="true">
+    + Open a room
+  </button>
+  <button type="button" class="tab-btn" data-tab-target="tab-alerts" role="tab" aria-selected="false">
+    Booking alerts
+    {% if booking_alerts %}
+      <span class="alert-badge-count">{{ booking_alerts|length }}</span>
+    {% endif %}
+  </button>
+  <button type="button" class="tab-btn danger-tab" data-tab-target="tab-urgent-off" role="tab" aria-selected="false">
+    Cancel today (Urgent)
+  </button>
+  <button type="button" class="tab-btn" data-tab-target="tab-calendar" role="tab" aria-selected="false">
+    Calendar &amp; Days Off
+  </button>
+  <button type="button" class="tab-btn" data-tab-target="tab-accounts" role="tab" aria-selected="false">
+    TA / Staff Accounts
+    {% if staff_accounts %}
+      <span class="alert-badge-count">{{ staff_accounts|length }}</span>
+    {% endif %}
+  </button>
+</div>
+
+<div id="tab-open-room" class="tab-panel active">
+  <section class="card form-card">
+    <h2 style="font-size:1.2rem;margin-bottom:4px;">Open a new room for students</h2>
+    <p class="muted" style="margin:0 0 14px;font-size:0.9rem;">
+      Enter your course details and choose whether you want Email or WhatsApp alerts whenever a student registers.
+    </p>
+    <form method="post" action="{{ url_for('main.new_session') }}">
+      <div class="join-fields">
+        <div class="field">
+          <label for="course">Course</label>
+          <input id="course" name="course" type="text" maxlength="80" required placeholder="e.g. SET 312">
+        </div>
+        <div class="field">
+          <label for="instructor">Your name (Instructor / TA)</label>
+          <input id="instructor" name="instructor" type="text" maxlength="80" required value="{{ session.get('staff_name', '') }}" placeholder="e.g. Course TA" list="staff-names">
+        </div>
+        <div class="field">
+          <label for="location">Room / Link <span class="muted">(optional)</span></label>
+          <input id="location" name="location" type="text" maxlength="80" placeholder="e.g. Room B204">
+        </div>
+      </div>
+
+      <div class="join-fields" style="margin-top:14px;">
+        <div class="field">
+          <label for="session_date">Date</label>
+          <input id="session_date" name="session_date" type="date" value="{{ today_iso }}" required>
+        </div>
+        <div class="field">
+          <label for="start_time">From <span class="muted">(optional)</span></label>
+          <input id="start_time" name="start_time" type="time">
+        </div>
+        <div class="field">
+          <label for="end_time">To <span class="muted">(optional)</span></label>
+          <input id="end_time" name="end_time" type="time">
+        </div>
+      </div>
+
+      <div class="field-row" style="margin-top:14px;">
+        <div class="field">
+          <label for="avg_minutes">Minutes per student</label>
+          <input id="avg_minutes" name="avg_minutes" type="number" min="1" max="60" required value="{{ form.get('avg_minutes', 8) }}">
+        </div>
+        <div class="field">
+          <label for="passcode">Room PIN <span class="muted">(optional extra lock)</span></label>
+          <input id="passcode" name="passcode" type="password" maxlength="40" placeholder="Leave blank or set a room PIN">
+        </div>
+      </div>
+
+      {% set default_channel = 'whatsapp' if session.get('staff_phone') else ('email' if session.get('staff_email') else 'none') %}
+      {% set default_dest = session.get('staff_phone') or session.get('staff_email') or '' %}
+      <div class="field-row" style="margin-top:14px;">
+        <div class="field">
+          <label for="alert_channel">Notify me on new bookings via</label>
+          <select id="alert_channel" name="alert_channel">
+            <option value="none" {{ 'selected' if default_channel == 'none' else '' }}>No automatic alert</option>
+            <option value="whatsapp" {{ 'selected' if default_channel == 'whatsapp' else '' }}>WhatsApp (010 / 011 / 012)</option>
+            <option value="email" {{ 'selected' if default_channel == 'email' else '' }}>Email</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="alert_destination">Your Email or WhatsApp number</label>
+          <input id="alert_destination" name="alert_destination" type="text" maxlength="120" value="{{ default_dest }}" placeholder="e.g. ta@ecu.edu.eg or 01012345678">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="button" type="submit">Open my room →</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="tab-alerts" class="tab-panel">
+  <section class="card">
+    <div class="card-top">
+      <h2 style="font-size:1.2rem;">New student booking alerts</h2>
+      <span class="muted">{{ booking_alerts|length }} today</span>
+    </div>
+    <div class="cap-pills" style="margin-top:10px;">
+      <span class="status {{ 'done' if delivery_caps.email_auto else 'waiting' }}">
+        Email auto-send: {{ 'Active (SMTP)' if delivery_caps.email_auto else 'Manual 1-click link (set SMTP_* env vars)' }}
+      </span>
+      <span class="status {{ 'done' if delivery_caps.whatsapp_auto else 'waiting' }}">
+        WhatsApp auto-send: {{ 'Active (API)' if delivery_caps.whatsapp_auto else 'Manual 1-click link (set WHATSAPP_API_* env vars)' }}
+      </span>
+    </div>
+    <p class="muted" style="margin:0 0 14px;font-size:0.9rem;">
+      Whenever a student joins a room that has Email or WhatsApp alerts enabled, the notification appears here.
+    </p>
+    {% if booking_alerts %}
+      <div class="wa-list">
+        {% for alert in booking_alerts %}
+          <div class="wa-item">
+            <div>
+              <strong>{{ alert.student_name }}</strong>
+              {% if alert.student_id %}<span class="muted">· ID {{ alert.student_id }}</span>{% endif %}
+              <span class="muted">· {{ alert.course }}</span>
+              <div class="tiny muted" style="margin-top:4px;">{{ alert.message }}</div>
+            </div>
+            <div class="wa-actions">
+              {% if alert.channel == 'whatsapp' %}
+                <span class="status {{ 'done' if alert.delivery_status == 'sent' else 'waiting' }}">
+                  {{ 'Sent via WhatsApp' if alert.delivery_status == 'sent' else 'WhatsApp (' ~ alert.destination ~ ')' }}
+                </span>
+                {% if alert.action_url %}
+                  <a class="button whatsapp small" href="{{ alert.action_url }}" target="_blank" rel="noopener">Open WhatsApp ↗</a>
+                {% endif %}
+              {% else %}
+                <span class="status {{ 'done' if alert.delivery_status == 'sent' else 'waiting' }}">
+                  {{ 'Sent via Email' if alert.delivery_status == 'sent' else 'Email (' ~ alert.destination ~ ')' }}
+                </span>
+                {% if alert.action_url %}
+                  <a class="button email-btn small" href="{{ alert.action_url }}">Open Email ↗</a>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty small-empty">
+        <p class="muted">No new booking alerts today. Turn on Email or WhatsApp alerts when opening a room (or inside "Manage queue").</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<div id="tab-urgent-off" class="tab-panel">
+  <section class="card urgent-card">
+    <div>
+      <p class="eyebrow" style="color:#b91c1c;">Emergency / Urgent Absence</p>
+      <h2 style="font-size:1.2rem;margin-top:4px;">Need to cancel office hours today?</h2>
+      <p class="muted" style="margin:4px 0 0;font-size:0.9rem;">
+        Select which open room(s) to close today, send WhatsApp alerts to students who gave a phone number, and show a cancellation banner to everyone else.
+      </p>
+    </div>
+    <form method="post" action="{{ url_for('main.mark_urgent_off_today') }}" onsubmit="return confirm('Cancel selected room(s) today and notify waiting students?');">
+      {% if today_open_sessions %}
+        <div class="room-check-grid">
+          {% for s in today_open_sessions %}
+            <label class="room-check-item">
+              <input type="checkbox" name="close_session_ids" value="{{ s.id }}"
+                     {{ 'checked' if session.get('staff_name') and s.instructor|lower == session.get('staff_name')|lower else '' }}>
+              <span><strong>{{ s.course }}</strong> · {{ s.instructor }} ({{ s.waiting|length }} waiting)</span>
+            </label>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="urgent-form">
+        <input type="text" name="instructor" required value="{{ session.get('staff_name') or (open_sessions[0].instructor if open_sessions else 'Course Instructor') }}" list="staff-names" placeholder="Your name (Instructor / TA)" aria-label="Instructor or TA name">
+        <input type="text" name="note" maxlength="160" placeholder="Reason (optional, e.g. Urgent meeting)">
+        <button class="button danger" type="submit">Mark Today Off (Urgent)</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="tab-calendar" class="tab-panel">
+  <section class="card form-card">
+    <h2 style="font-size:1.2rem;margin-bottom:4px;">Set available days &amp; days off on calendar</h2>
+    <p class="muted" style="margin:0 0 14px;font-size:0.9rem;">
+      Let students check the calendar before coming to campus.
+    </p>
+    <form method="post" action="{{ url_for('main.add_schedule_entry') }}">
+      <div class="join-fields">
+        <div class="field">
+          <label for="sched_instructor">Your name (Instructor / TA)</label>
+          <input id="sched_instructor" name="instructor" type="text" maxlength="80" required placeholder="e.g. Course TA" list="staff-names">
+        </div>
+        <div class="field">
+          <label for="sched_day">Date</label>
+          <input id="sched_day" name="day" type="date" value="{{ today_iso }}" required>
+        </div>
+        <div class="field">
+          <label for="sched_status">Status</label>
+          <select id="sched_status" name="status">
+            <option value="available">Available (Free)</option>
+            <option value="off">Day Off (Not coming)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="join-fields" style="margin-top:14px;">
+        <div class="field">
+          <label for="sched_course">Course <span class="muted">(optional)</span></label>
+          <input id="sched_course" name="course" type="text" maxlength="80" placeholder="e.g. SET 312">
+        </div>
+        <div class="field">
+          <label for="sched_start">From <span class="muted">(if available)</span></label>
+          <input id="sched_start" name="start_time" type="time">
+        </div>
+        <div class="field">
+          <label for="sched_end">To <span class="muted">(if available)</span></label>
+          <input id="sched_end" name="end_time" type="time">
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:14px;">
+        <label for="sched_note">Note <span class="muted">(optional)</span></label>
+        <input id="sched_note" name="note" type="text" maxlength="160" placeholder="e.g. Room B204 or Conference day off">
+      </div>
+
+      <div class="form-actions">
+        <button class="button" type="submit">Save to calendar</button>
+        <a class="button ghost" href="{{ url_for('main.schedule') }}">Open calendar view</a>
+      </div>
+    </form>
+
+    {% if schedule_items %}
+      <div class="table-wrap" style="margin-top:20px;">
+        <table class="responsive-table">
+          <thead>
+            <tr><th>Day</th><th>Instructor / TA</th><th>Status</th><th>Hours</th><th>Note</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for item in schedule_items %}
+              <tr class="{{ 'off-row' if item.is_off else '' }}">
+                <td data-label="Day"><strong>{{ item.day_label }}</strong> ({{ item.day.strftime('%d %b') }})</td>
+                <td data-label="Instructor">{{ item.instructor }}{% if item.course %} · {{ item.course }}{% endif %}</td>
+                <td data-label="Status">
+                  <span class="status {{ 'cancelled off-badge' if item.is_off else 'done' }}">{{ item.status_label }}</span>
+                </td>
+                <td data-label="Hours">{{ item.time_window or '—' }}</td>
+                <td data-label="Note">{{ item.note or '—' }}</td>
+                <td data-label="Action">
+                  <form method="post" action="{{ url_for('main.delete_schedule_entry', entry_id=item.id) }}">
+                    <button class="button ghost small" type="submit">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<div id="tab-accounts" class="tab-panel">
+  <section class="card form-card">
+    <h2 style="font-size:1.2rem;margin-bottom:4px;">Individual TA / Instructor accounts</h2>
+    <p class="muted" style="margin:0 0 14px;font-size:0.9rem;">
+      Give each TA or instructor their own name, password, and default Email / WhatsApp contact so their rooms and alerts pre-fill automatically.
+    </p>
+    <form method="post" action="{{ url_for('main.create_staff_account') }}">
+      <div class="join-fields">
+        <div class="field">
+          <label for="acct_name">Name</label>
+          <input id="acct_name" name="name" type="text" maxlength="80" required placeholder="e.g. Eng. Sara">
+        </div>
+        <div class="field">
+          <label for="acct_role">Role</label>
+          <select id="acct_role" name="role">
+            <option value="TA">TA</option>
+            <option value="Instructor">Instructor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="acct_password">Personal password</label>
+          <input id="acct_password" name="password" type="password" required placeholder="Set a password">
+        </div>
+      </div>
+
+      <div class="field-row" style="margin-top:14px;">
+        <div class="field">
+          <label for="acct_email">Email <span class="muted">(optional)</span></label>
+          <input id="acct_email" name="email" type="email" maxlength="120" placeholder="e.g. sara@ecu.edu.eg">
+        </div>
+        <div class="field">
+          <label for="acct_phone">WhatsApp <span class="muted">(optional · 010/011/012)</span></label>
+          <input id="acct_phone" name="phone" type="tel" maxlength="20" placeholder="e.g. 01012345678">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="button" type="submit">Create staff account</button>
+      </div>
+    </form>
+
+    {% if staff_accounts %}
+      <div class="table-wrap" style="margin-top:20px;">
+        <table class="responsive-table">
+          <thead>
+            <tr><th>Name</th><th>Role</th><th>Email</th><th>WhatsApp</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for acct in staff_accounts %}
+              <tr>
+                <td data-label="Name"><strong>{{ acct.name }}</strong></td>
+                <td data-label="Role"><span class="tag">{{ acct.role }}</span></td>
+                <td data-label="Email">{{ acct.email or '—' }}</td>
+                <td data-label="WhatsApp">{{ acct.phone or '—' }}</td>
+                <td data-label="Action">
+                  <form method="post" action="{{ url_for('main.delete_staff_account', account_id=acct.id) }}">
+                    <button class="button ghost small" type="submit">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<datalist id="staff-names">
+  {% for s in open_sessions %}
+    <option value="{{ s.instructor }}">
+  {% endfor %}
+  {% for item in schedule_items %}
+    <option value="{{ item.instructor }}">
+  {% endfor %}
+</datalist>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const buttons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+    if (!buttons.length) return;
+
+    function activate(targetId) {
+      buttons.forEach((btn) => {
+        const isActive = btn.dataset.tabTarget === targetId;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+      panels.forEach((panel) => {
+        panel.classList.toggle("active", panel.id === targetId);
+      });
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", function () {
+        activate(btn.dataset.tabTarget);
+      });
+    });
+  })();
+</script>
+{% endblock %}

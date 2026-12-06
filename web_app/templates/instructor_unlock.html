@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Unlock Instructor View · {{ office_session.course }}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <div class="crumb">
+    <a href="{{ url_for('main.instructor_dashboard') }}">Instructor / TA Workspace</a>
+    <span>/</span>
+    <span>{{ office_session.course }}</span>
+  </div>
+
+  <header class="page-head">
+    <p class="eyebrow">Protected room</p>
+    <h1>Enter room passcode</h1>
+    <p class="lead">
+      {{ office_session.course }} ({{ office_session.instructor }}) is protected by a passcode.
+      Enter it below to manage the queue, or switch to the student queue instead.
+    </p>
+  </header>
+
+  <form method="post" action="{{ url_for('main.unlock_instructor', session_id=office_session.id) }}" class="card form-card">
+    <div class="field">
+      <label for="passcode">Room PIN / Passcode</label>
+      <input id="passcode" name="passcode" type="password" maxlength="40" required autofocus placeholder="Enter your room passcode">
+    </div>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Unlock instructor controls</button>
+      <a class="button ghost" href="{{ url_for('main.session_view', session_id=office_session.id) }}">Open student queue</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

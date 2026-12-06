@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% block title %}Instructor · {{ office_session.course }}{% endblock %}
+
+{% block content %}
+<div class="crumb">
+  <a href="{{ url_for('main.instructor_dashboard') }}">Instructor / TA Workspace</a>
+  <span>/</span>
+  <span>{{ office_session.course }}</span>
+</div>
+
+<header class="session-header">
+  <div>
+    <div class="badge-row">
+      {% if office_session.is_open %}
+        <span class="badge open">Open</span>
+      {% else %}
+        <span class="badge closed">Closed</span>
+      {% endif %}
+      <span class="muted">{{ office_session.avg_minutes }} min per student</span>
+    </div>
+    <h1>{{ office_session.course }}</h1>
+    <p class="lead">
+      {{ office_session.instructor }}{% if office_session.location %} · {{ office_session.location }}{% endif %}
+      {% if office_session.created_at %}· opened {{ office_session.created_at.strftime('%d %b, %H:%M') }}{% endif %}
+    </p>
+  </div>
+  <div class="header-actions">
+    <a class="button ghost small" href="{{ url_for('main.export_csv', session_id=office_session.id) }}">Export CSV</a>
+    <a class="button ghost small" href="{{ url_for('main.session_view', session_id=office_session.id) }}">Student view</a>
+    {% if office_session.is_open %}
+      <form method="post" action="{{ url_for('main.close_session', session_id=office_session.id) }}" onsubmit="return confirm('Close this session? Waiting students will be removed from the queue.');">
+        <button class="button danger small" type="submit">Close session</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+{% if office_session.is_open %}
+  <section class="stats">
+    <div class="stat"><span>Waiting</span><strong>{{ waiting|length }}</strong></div>
+    <div class="stat"><span>Served</span><strong>{{ office_session.done|length }}</strong></div>
+    <div class="stat"><span>No-shows</span><strong>{{ office_session.no_shows|length }}</strong></div>
+    <div class="stat"><span>Left</span><strong>{{ office_session.cancelled|length }}</strong></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Now serving</h2>
+      <span class="muted">One student at a time</span>
+    </div>
+
+    {% if serving %}
+      <div class="serving-card big">
+        <div>
+          <p class="eyebrow">In the office</p>
+          <h3>
+            {{ serving.name }}
+            {% if serving.student_id %}<span class="tag">ID {{ serving.student_id }}</span>{% endif %}
+            {% if serving.anonymous %}<span class="tag">anonymous in public</span>{% endif %}
+          </h3>
+          <p>{{ serving.topic }}</p>
+          <p class="tiny muted">
+            Joined {{ serving.joined_at.strftime('%H:%M') }}
+            {% if serving.phone %}· {{ serving.phone }}{% endif %}
+            {% if serving.tag %}· {{ serving.tag }}{% endif %}
+          </p>
+        </div>
+        <div class="serving-actions">
+          <form method="post" action="{{ url_for('main.mark_done', session_id=office_session.id) }}" class="done-form">
+            <input type="text" name="answer" maxlength="280" placeholder="Optional tip / answer for FAQ">
+            <button class="button" type="submit">Mark done</button>
+          </form>
+          <form method="post" action="{{ url_for('main.mark_no_show', session_id=office_session.id) }}" onsubmit="return confirm('Mark {{ serving.name }} as no-show and free up the turn?');">
+            <button class="button ghost small" type="submit" style="border-color:#fca5a5;color:#b91c1c;">No-show (Skip)</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty small-empty">
+        <p>Nobody is being served right now.</p>
+      </div>
+    {% endif %}
+
+    <div class="action-bar">
+      <form method="post" action="{{ url_for('main.call_next', session_id=office_session.id) }}">
+        <button class="button" type="submit" {% if serving or not waiting %}disabled{% endif %}>Call next student</button>
+      </form>
+      <span class="muted">
+        {% if serving %}
+          Mark the current student done before calling the next one.
+        {% elif waiting %}
+          Next up: {{ waiting[0].name }} ({{ waiting[0].student_id }}).
+        {% else %}
+          The queue is empty.
+        {% endif %}
+      </span>
+    </div>
+  </section>
+
+  <div class="instructor-tools">
+    <section class="share-card card">
+      <div>
+        <h3>Student link</h3>
+        <p class="muted">Share this link with your class — students enter their ID and name.</p>
+      </div>
+      <div class="share-row">
+        <input id="share-url" type="text" readonly value="{{ url_for('main.session_view', session_id=office_session.id, _external=True) }}">
+        <button id="copy-link-btn" class="button ghost small" type="button">Copy</button>
+      </div>
+    </section>
+
+    <section class="card avg-card">
+      <div>
+        <h3>Service time</h3>
+        <p class="muted">Adjust average minutes per student.</p>
+      </div>
+      <form method="post" action="{{ url_for('main.update_avg_minutes', session_id=office_session.id) }}" class="avg-form">
+        <input type="number" name="avg_minutes" min="1" max="60" value="{{ office_session.avg_minutes }}" required aria-label="Average minutes per student">
+        <button class="button ghost small" type="submit">Update</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px;">
+    <div class="card-top">
+      <h3 style="font-size:1.05rem;">New booking alerts (Email / WhatsApp)</h3>
+      {% if alert_setting and alert_setting.channel != 'none' %}
+        <span class="status done">{{ 'WhatsApp' if alert_setting.channel == 'whatsapp' else 'Email' }}: {{ alert_setting.destination }}</span>
+      {% else %}
+        <span class="muted">Off</span>
+      {% endif %}
+    </div>
+    <p class="muted" style="margin:4px 0 12px;font-size:0.88rem;">
+      Choose how you want to be notified whenever a student books a spot in this room.
+    </p>
+    <form method="post" action="{{ url_for('main.update_alert_setting', session_id=office_session.id) }}" class="urgent-form">
+      <select name="alert_channel" aria-label="Alert channel">
+        <option value="none" {{ 'selected' if not alert_setting or alert_setting.channel == 'none' else '' }}>No automatic alert</option>
+        <option value="whatsapp" {{ 'selected' if alert_setting and alert_setting.channel == 'whatsapp' else '' }}>WhatsApp (010 / 011 / 012)</option>
+        <option value="email" {{ 'selected' if alert_setting and alert_setting.channel == 'email' else '' }}>Email</option>
+      </select>
+      <input type="text" name="alert_destination" maxlength="120"
+             value="{{ alert_setting.destination if alert_setting and alert_setting.destination else '' }}"
+             placeholder="e.g. ta@ecu.edu.eg or 01012345678" aria-label="Email or WhatsApp number">
+      <button class="button small" type="submit">Save alert preference</button>
+    </form>
+    {% if booking_alerts %}
+      <div class="wa-list" style="margin-top:14px;">
+        {% for alert in booking_alerts %}
+          <div class="wa-item">
+            <div>
+              <strong>{{ alert.student_name }}</strong>
+              {% if alert.student_id %}<span class="muted">· ID {{ alert.student_id }}</span>{% endif %}
+              <div class="tiny muted">{{ alert.topic }}</div>
+            </div>
+            <div class="wa-actions">
+              <span class="status {{ 'done' if alert.delivery_status == 'sent' else 'waiting' }}">
+                {{ 'Sent' if alert.delivery_status == 'sent' else ('WhatsApp ready' if alert.channel == 'whatsapp' else 'Email ready') }}
+              </span>
+              {% if alert.action_url %}
+                <a class="button {{ 'whatsapp' if alert.channel == 'whatsapp' else 'email-btn' }} small"
+                   href="{{ alert.action_url }}" {% if alert.channel == 'whatsapp' %}target="_blank" rel="noopener"{% endif %}>
+                  {{ 'Open WhatsApp ↗' if alert.channel == 'whatsapp' else 'Open Email ↗' }}
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Waiting</h2>
+      <span class="muted">{{ waiting|length }} student{% if waiting|length != 1 %}s{% endif %}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="responsive-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ID</th>
+            <th>Student</th>
+            <th>Phone</th>
+            <th>Topic</th>
+            <th>Tag</th>
+            <th>Est. wait</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in waiting %}
+            <tr>
+              <td data-label="#" class="pos">{{ positions[entry.id] }}</td>
+              <td data-label="ID">{{ entry.student_id or '—' }}</td>
+              <td data-label="Student">
+                {{ entry.name }}
+                {% if entry.anonymous %}<span class="tag">anonymous in public</span>{% endif %}
+              </td>
+              <td data-label="Phone">{{ entry.phone or '—' }}</td>
+              <td data-label="Topic">{{ entry.topic }}</td>
+              <td data-label="Tag">{% if entry.tag %}<span class="tag">{{ entry.tag }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td data-label="Est. wait">~{{ positions[entry.id] * office_session.avg_minutes }} min</td>
+              <td data-label="Action">
+                <form method="post" action="{{ url_for('main.remove_waiting', session_id=office_session.id, entry_id=entry.id) }}" onsubmit="return confirm('Remove {{ entry.name }} from the waiting queue?');">
+                  <button class="button ghost small" type="submit">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" class="empty-row">Nobody is waiting. Share the student link.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if done %}
+    <section class="section">
+      <div class="section-head">
+        <h2>Recently served</h2>
+        <span class="muted">Last {{ done|length }}</span>
+      </div>
+      <div class="table-wrap">
+        <table class="responsive-table">
+          <thead>
+            <tr><th>ID</th><th>Student</th><th>Topic</th><th>Tag</th><th>Finished</th></tr>
+          </thead>
+          <tbody>
+            {% for entry in done|reverse %}
+              <tr>
+                <td data-label="ID">{{ entry.student_id or '—' }}</td>
+                <td data-label="Student">{{ entry.name }}</td>
+                <td data-label="Topic">
+                  <div class="topic-cell">
+                    <span>{{ entry.topic }}</span>
+                    {% if entry.answer %}<div class="tiny muted">Tip: {{ entry.answer }}</div>{% endif %}
+                  </div>
+                </td>
+                <td data-label="Tag">{% if entry.tag %}<span class="tag">{{ entry.tag }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                <td data-label="Finished">{{ entry.finished_at.strftime('%H:%M') if entry.finished_at else '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% else %}
+  <div class="closed-banner">
+    <strong>This session is closed.</strong>
+    <p>
+      {{ office_session.done|length }} student{% if office_session.done|length != 1 %}s{% endif %} served.
+      The full record is on the student page and in the history.
+    </p>
+    <a class="button ghost small" href="{{ url_for('main.history') }}" style="margin-top:10px;">Open history</a>
+  </div>
+
+  {% if notifications %}
+    <section class="card" style="margin-bottom:22px;">
+      <div class="card-top">
+        <h2 style="font-size:1.15rem;">Cancellation alerts for waiting students</h2>
+        <span class="muted">{{ notifications|length }} student(s)</span>
+      </div>
+      <div class="wa-list" style="margin-top:12px;">
+        {% for n in notifications %}
+          <div class="wa-item">
+            <div>
+              <strong>{{ n.student_name }}</strong>
+              {% if n.student_id %}<span class="muted">· ID {{ n.student_id }}</span>{% endif %}
+              <div class="tiny muted" style="margin-top:4px;">{{ n.message }}</div>
+            </div>
+            <div class="wa-actions">
+              {% if n.channel == 'whatsapp' %}
+                <span class="status {{ 'done' if n.delivery_status == 'sent' else 'waiting' }}">
+                  {{ 'Sent via WhatsApp' if n.delivery_status == 'sent' else 'WhatsApp ready (' ~ n.phone ~ ')' }}
+                </span>
+                {% if n.whatsapp_url %}
+                  <a class="button whatsapp small" href="{{ n.whatsapp_url }}" target="_blank" rel="noopener">Send WhatsApp ↗</a>
+                {% endif %}
+              {% else %}
+                <span class="status cancelled">
+                  {{ 'Seen in app' if n.delivery_status == 'acknowledged' else 'In-app notice queued (no phone)' }}
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Final queue</h2>
+      <span class="muted">{{ office_session.entries|length }} entries</span>
+    </div>
+    <div class="table-wrap">
+      <table class="responsive-table">
+        <thead>
+          <tr><th>ID</th><th>Student</th><th>Phone</th><th>Topic</th><th>Tag</th><th>Status</th><th>Joined</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in office_session.entries %}
+            <tr>
+              <td data-label="ID">{{ entry.student_id or '—' }}</td>
+              <td data-label="Student">{{ entry.name }}</td>
+              <td data-label="Phone">{{ entry.phone or '—' }}</td>
+              <td data-label="Topic">{{ entry.topic }}</td>
+              <td data-label="Tag">{% if entry.tag %}<span class="tag">{{ entry.tag }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td data-label="Status"><span class="status {{ entry.status }}">{{ entry.status_label }}</span></td>
+              <td data-label="Joined">{{ entry.joined_at.strftime('%H:%M') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="empty-row">Nobody joined this session.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const btn = document.getElementById("copy-link-btn");
+    const input = document.getElementById("share-url");
+    if (!btn || !input) return;
+
+    btn.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch (_err) {
+        input.select();
+        document.execCommand("copy");
+      }
+      btn.textContent = "Copied!";
+      window.setTimeout(() => { btn.textContent = "Copy"; }, 1800);
+    });
+  })();
+</script>
+{% endblock %}

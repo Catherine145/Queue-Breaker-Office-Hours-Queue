@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Instructor / TA Sign In · Queue Breakers{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <div class="crumb">
+    <a href="{{ url_for('main.index') }}">Dashboard</a>
+    <span>/</span>
+    <span>Instructor / TA</span>
+  </div>
+
+  <header class="page-head">
+    <span class="role-badge instructor">🔒 Protected Staff Area</span>
+    <h1 style="margin-top:12px;">Instructor / TA Sign In</h1>
+    <p class="lead">
+      A staff password is required to open office-hours rooms, manage queues, or cancel today's sessions.
+    </p>
+  </header>
+
+  <form method="post" action="{{ url_for('main.instructor_login') }}" class="card form-card">
+    <input type="hidden" name="next" value="{{ next_url }}">
+
+    <div class="field">
+      <label for="staff_name">Your name <span class="muted">(optional if using shared staff password)</span></label>
+      <input id="staff_name" name="staff_name" type="text" maxlength="80" placeholder="e.g. Eng. Sara or leave blank">
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autofocus placeholder="Enter your password">
+      <p class="hint">Students do not need a password — use Student Portal instead.</p>
+    </div>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Unlock Workspace →</button>
+      <a class="button ghost" href="{{ url_for('main.student_dashboard') }}">I'm a Student</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
