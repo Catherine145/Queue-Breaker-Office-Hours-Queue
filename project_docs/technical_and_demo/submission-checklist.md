@@ -37,9 +37,8 @@ A quick map from the course requirements to the files that satisfy them.
 - [x] Presentation: [`../presentation/Office_Hours_Queue_Presentation.pptx`](../presentation/Office_Hours_Queue_Presentation.pptx)
 - [x] Release notes: [`release-notes.md`](release-notes.md)
 - [ ] Jira screenshots — capture from the team's Jira site with [`../agile_process/jira-guide.md`](../agile_process/jira-guide.md)
-- [ ] GitHub Actions run and pull-request list — capture after pushing the real repo
-- [ ] Real repository and Jira URLs — replace the placeholders in
-      [`../../README.md`](../../README.md)
+- [x] GitHub Actions run and pull-request list — PR #1 and CI checks green on GitHub
+- [x] Real repository and Jira URLs — added to [`../../README.md`](../../README.md)
 
 ## Lab folders
 

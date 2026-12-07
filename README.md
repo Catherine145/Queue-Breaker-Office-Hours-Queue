@@ -5,6 +5,8 @@ An instructor opens a session, students join with a short topic, and everyone se
 live position and estimated wait (`position × average minutes`).
 
 - **Live link (free on Vercel):** <https://office-hours-queue-vert.vercel.app>
+- **GitHub repository:** <https://github.com/Catherine145/Queue-Breaker-Office-Hours-Queue>
+- **Jira workspace (project `SCRUM`):** <https://queuebreakers.atlassian.net>
 - **New here or studying this project?** Start with [`STUDY_GUIDE.md`](STUDY_GUIDE.md).
 - **Deliverables:** [`project_docs/presentation/`](project_docs/presentation/),
   [`project_docs/report/`](project_docs/report/), and
