@@ -142,6 +142,7 @@ def _inject_nav_context():
             and _is_instructor_authed()
         ),
         "instructor_authed": _is_instructor_authed(),
+        "asset_version": "20261207-crimson",
     }
 
 

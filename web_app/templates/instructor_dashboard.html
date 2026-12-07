@@ -83,17 +83,28 @@
             <span class="muted">{{ s.day_label }}{% if s.time_window %} · {{ s.time_window }}{% endif %}</span>
           </div>
           <h3>{{ s.course }}</h3>
-          <p class="muted">
-            {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
-          </p>
-          {% if pref and pref.channel in ('email', 'whatsapp') %}
-            <p class="tiny muted" style="margin-top:4px;">
-              Alerts: <strong>{{ 'WhatsApp' if pref.channel == 'whatsapp' else 'Email' }}</strong> ({{ pref.destination }})
-            </p>
-          {% endif %}
-          <div class="session-stats">
-            <span><strong>{{ s.waiting|length }}</strong> waiting</span>
-            <span><strong>{{ s.done|length }}</strong> served</span>
+          <div class="room-head-meta" style="margin-top:6px;">
+            <span class="room-avatar">{{ s.instructor[:2]|upper }}</span>
+            <div>
+              <p class="muted" style="margin:0;">
+                {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
+              </p>
+              {% if pref and pref.channel in ('email', 'whatsapp') %}
+                <p class="tiny muted" style="margin:2px 0 0;">
+                  Alerts: <strong>{{ 'WhatsApp' if pref.channel == 'whatsapp' else 'Email' }}</strong> ({{ pref.destination }})
+                </p>
+              {% endif %}
+            </div>
+          </div>
+          <div class="room-metrics">
+            <div class="metric-box">
+              <span>Waiting</span>
+              <strong>{{ s.waiting|length }}</strong>
+            </div>
+            <div class="metric-box">
+              <span>Served</span>
+              <strong>{{ s.done|length }}</strong>
+            </div>
           </div>
           <div class="card-actions">
             <a class="button" href="{{ url_for('main.instructor', session_id=s.id) }}">Manage queue →</a>
