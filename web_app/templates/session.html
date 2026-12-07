@@ -170,7 +170,7 @@
             <tbody>
               {% for entry in waiting %}
                 <tr data-entry-id="{{ entry.id }}" class="{{ 'mine' if my_entry and entry.id == my_entry.id else '' }}">
-                  <td data-label="#" class="pos">{{ positions[entry.id] }}</td>
+                  <td data-label="#" class="pos"><span class="rank-pill">{{ positions[entry.id] }}</span></td>
                   <td data-label="Student">
                     {{ entry.public_name }}
                     {% if my_entry and entry.id == my_entry.id %}<span class="you">You</span>{% endif %}

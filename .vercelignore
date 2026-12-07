@@ -9,6 +9,7 @@ __pycache__
 .coverage
 htmlcov
 instance
+*.zip
 course_labs
 project_docs
 app_tests

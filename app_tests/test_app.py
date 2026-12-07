@@ -401,6 +401,7 @@ def test_vercel_ephemeral_sync_restores_created_session(app):
 
 def test_dashboard_shows_role_selector(client):
     page = client.get("/").get_data(as_text=True)
+    assert "Welcome to QueueBreakers" in page
     assert "I'm a Student" in page
     assert "I'm a TA / Instructor" in page
 

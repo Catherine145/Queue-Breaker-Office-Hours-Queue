@@ -2,6 +2,50 @@
 {% block title %}Queue Breakers · Smart Office Hours{% endblock %}
 
 {% block content %}
+<div id="welcome-splash" class="welcome-splash" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 20% 20%, rgba(185, 28, 28, 0.36), transparent 46%), radial-gradient(circle at 82% 80%, rgba(217, 119, 6, 0.22), transparent 45%), linear-gradient(135deg, #0b132b 0%, #14213d 58%, #450a0a 100%);color:#fff;text-align:center;">
+  <div class="welcome-inner">
+    <div class="welcome-logo">QB</div>
+    <p class="welcome-eyebrow">Smart Office Hours</p>
+    <h1 class="welcome-title">Welcome to QueueBreakers</h1>
+    <div class="welcome-bar" aria-hidden="true">
+      <div class="welcome-bar-fill"></div>
+    </div>
+    <button type="button" id="skip-splash-btn" class="welcome-skip">Continue →</button>
+  </div>
+</div>
+<script>
+  (function () {
+    const splash = document.getElementById("welcome-splash");
+    if (!splash) return;
+    try {
+      if (sessionStorage.getItem("qb_internal_nav") === "1") {
+        sessionStorage.removeItem("qb_internal_nav");
+        splash.style.display = "none";
+        return;
+      }
+    } catch (_e) {}
+
+    document.body.classList.add("splash-lock");
+    function hideSplash() {
+      if (splash.classList.contains("is-hidden")) return;
+      splash.classList.add("is-hidden");
+      document.body.classList.remove("splash-lock");
+      window.setTimeout(function () {
+        splash.style.display = "none";
+      }, 450);
+    }
+
+    const timer = window.setTimeout(hideSplash, 2600);
+    const skipBtn = document.getElementById("skip-splash-btn");
+    if (skipBtn) {
+      skipBtn.addEventListener("click", function () {
+        window.clearTimeout(timer);
+        hideSplash();
+      });
+    }
+  })();
+</script>
+
 {% if my_cancellations %}
   {% for notif in my_cancellations %}
     <div class="cancel-alert" role="alert">
@@ -54,21 +98,88 @@
   {% endfor %}
 {% endif %}
 
-<section class="hero-banner">
-  <p class="eyebrow">Queue Breakers · Live Office Hours</p>
-  <h1>Wait from anywhere — never miss your turn</h1>
-  <p class="lead">
-    Choose your role below, or check which office-hours rooms and calendar slots are available right now.
-  </p>
+<section class="hero-showcase">
+  <div>
+    <span class="hero-pill"><span class="live-dot"></span> Queue Breakers · Live Office Hours</span>
+    <h1>Skip the hallway wait. Book your turn in seconds.</h1>
+    <p class="lead">
+      Choose your role below or jump straight into an open office-hours room. Track your place live and get instant WhatsApp or in-app alerts if anything changes.
+    </p>
+    <div class="hero-chips">
+      <span class="hero-chip">⚡ Real-time queue</span>
+      <span class="hero-chip">💬 WhatsApp &amp; Email alerts</span>
+      <span class="hero-chip">📅 Calendar &amp; Days Off</span>
+    </div>
+  </div>
+
+  <div class="hero-preview" aria-label="Live queue preview">
+    {% set spotlight = open_sessions[0] if open_sessions else None %}
+    <div class="hero-preview-top">
+      <span class="hero-preview-course">
+        {{ spotlight.course if spotlight else 'SET 312 · Sample Room' }}
+      </span>
+      <span class="badge open">{{ 'Live now' if spotlight else 'Preview' }}</span>
+    </div>
+    <div class="hero-preview-list">
+      {% if spotlight %}
+        {% if spotlight.serving %}
+          <div class="hero-preview-row serving-now">
+            <span class="hero-preview-pos">★</span>
+            <span><strong>{{ spotlight.serving.public_name }}</strong> · In office</span>
+            <span class="hero-preview-wait">Now</span>
+          </div>
+        {% endif %}
+        {% for item in spotlight.waiting[:3] %}
+          <div class="hero-preview-row">
+            <span class="hero-preview-pos">{{ loop.index }}</span>
+            <span>{{ item.public_name }}</span>
+            <span class="hero-preview-wait">~{{ loop.index * spotlight.avg_minutes }} min</span>
+          </div>
+        {% else %}
+          <div class="hero-preview-row">
+            <span class="hero-preview-pos">1</span>
+            <span>Queue is open — be first in line</span>
+            <span class="hero-preview-wait">~{{ spotlight.avg_minutes }} min</span>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="hero-preview-row serving-now">
+          <span class="hero-preview-pos">★</span>
+          <span><strong>Student A</strong> · In office</span>
+          <span class="hero-preview-wait">Now</span>
+        </div>
+        <div class="hero-preview-row">
+          <span class="hero-preview-pos">1</span>
+          <span>Student B</span>
+          <span class="hero-preview-wait">~8 min</span>
+        </div>
+        <div class="hero-preview-row">
+          <span class="hero-preview-pos">2</span>
+          <span>Student C</span>
+          <span class="hero-preview-wait">~16 min</span>
+        </div>
+      {% endif %}
+    </div>
+  </div>
 </section>
 
 <section class="role-grid" aria-label="Choose your role">
   <article class="card role-card role-card-student">
-    <span class="role-badge student">Student</span>
+    <div class="role-card-head">
+      <span class="role-icon student" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      </span>
+      <span class="role-badge student">Student</span>
+    </div>
     <h2>I'm a Student</h2>
     <p class="muted">
-      Pick an open room, join the live queue with your ID, and check past Q&amp;As or available times.
+      Enter open TA &amp; instructor rooms, check your turn from any device, and browse solved Q&amp;As.
     </p>
+    <ul class="role-features">
+      <li>Live position &amp; wait estimate</li>
+      <li>Check status anytime by Student ID</li>
+      <li>WhatsApp &amp; in-app cancellation alerts</li>
+    </ul>
     <div class="role-card-foot">
       <a class="button" href="{{ url_for('main.student_dashboard') }}">I'm a Student →</a>
       <a class="button ghost" href="{{ url_for('main.schedule') }}">Calendar</a>
@@ -76,13 +187,23 @@
   </article>
 
   <article class="card role-card role-card-staff">
-    <span class="role-badge instructor">
-      {{ '🔓 Unlocked' if staff_signed_in else '🔒 Password Protected' }}
-    </span>
+    <div class="role-card-head">
+      <span class="role-icon staff" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
+      <span class="role-badge instructor">
+        {{ '🔓 Unlocked' if staff_signed_in else '🔒 Password Protected' }}
+      </span>
+    </div>
     <h2>I'm a TA / Instructor</h2>
     <p class="muted">
-      Sign in with your TA / Instructor password to open a room, manage your queue, and set Email or WhatsApp alerts.
+      Sign in with your TA / Instructor password to open rooms, manage queues, and receive booking alerts.
     </p>
+    <ul class="role-features">
+      <li>Call next, mark done, or skip no-shows</li>
+      <li>Email or WhatsApp alert on new bookings</li>
+      <li>1-click Urgent Off &amp; calendar management</li>
+    </ul>
     <div class="role-card-foot">
       {% if staff_signed_in %}
         <a class="button" href="{{ url_for('main.instructor_dashboard') }}">I'm a TA / Instructor →</a>
@@ -107,16 +228,27 @@
             <span class="badge open">Open</span>
             <span class="muted">{{ s.day_label }}{% if s.time_window %} · {{ s.time_window }}{% endif %}</span>
           </div>
-          <h3>{{ s.course }}</h3>
-          <p class="muted">
-            {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
-          </p>
-          <div class="session-stats">
-            <span><strong>{{ s.waiting|length }}</strong> waiting</span>
-            <span><strong>{{ s.done|length }}</strong> served</span>
+          <div class="room-head-meta">
+            <span class="room-avatar">{{ s.instructor[:2]|upper }}</span>
+            <div>
+              <h3 style="margin:0;">{{ s.course }}</h3>
+              <p class="muted tiny" style="margin:2px 0 0;">
+                {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
+              </p>
+            </div>
+          </div>
+          <div class="room-metrics">
+            <div class="metric-box">
+              <span>Waiting</span>
+              <strong>{{ s.waiting|length }}</strong>
+            </div>
+            <div class="metric-box">
+              <span>Est. wait</span>
+              <strong>~{{ (s.waiting|length + 1) * s.avg_minutes }} min</strong>
+            </div>
           </div>
           <div class="card-actions">
-            <a class="button" href="{{ url_for('main.session_view', session_id=s.id) }}">Join the queue</a>
+            <a class="button" href="{{ url_for('main.session_view', session_id=s.id) }}">Join the queue →</a>
           </div>
         </article>
       {% endfor %}

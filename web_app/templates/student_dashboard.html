@@ -146,13 +146,24 @@
           <span class="badge open">Open</span>
           <span class="muted">{{ s.day_label }}{% if s.time_window %} · {{ s.time_window }}{% endif %}</span>
         </div>
-        <h3>{{ s.course }}</h3>
-        <p class="muted">
-          {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
-        </p>
-        <div class="session-stats">
-          <span><strong>{{ s.waiting|length }}</strong> waiting</span>
-          <span><strong>~{{ (s.waiting|length + 1) * s.avg_minutes }} min</strong> est. wait</span>
+        <div class="room-head-meta">
+          <span class="room-avatar">{{ s.instructor[:2]|upper }}</span>
+          <div>
+            <h3 style="margin:0;">{{ s.course }}</h3>
+            <p class="muted tiny" style="margin:2px 0 0;">
+              {{ s.instructor }}{% if s.location %} · {{ s.location }}{% endif %}
+            </p>
+          </div>
+        </div>
+        <div class="room-metrics">
+          <div class="metric-box">
+            <span>Waiting</span>
+            <strong>{{ s.waiting|length }}</strong>
+          </div>
+          <div class="metric-box">
+            <span>Est. wait</span>
+            <strong>~{{ (s.waiting|length + 1) * s.avg_minutes }} min</strong>
+          </div>
         </div>
         <div class="card-actions">
           <a class="button" href="{{ url_for('main.session_view', session_id=s.id) }}">Join this queue →</a>
